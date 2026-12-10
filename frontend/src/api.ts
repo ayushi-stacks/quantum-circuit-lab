@@ -1,6 +1,7 @@
 export type Gate = { name: string; targets: number[]; params: number[] }
 export type Circuit = { qubits: number; gates: Gate[] }
-export type SimResult = { qubits: number; probabilities: Record<string, number> }
+export type Step = { label: string; probabilities: Record<string, number>; bloch: number[][] }
+export type StepsResult = { qubits: number; steps: Step[] }
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
@@ -10,8 +11,8 @@ function detail(body: unknown): string {
   return typeof d === 'string' ? d : 'Request failed'
 }
 
-export async function simulate(circuit: Circuit, signal?: AbortSignal): Promise<SimResult> {
-  const res = await fetch(`${API_URL}/simulate`, {
+export async function simulateSteps(circuit: Circuit, signal?: AbortSignal): Promise<StepsResult> {
+  const res = await fetch(`${API_URL}/simulate/steps`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(circuit),
@@ -19,7 +20,7 @@ export async function simulate(circuit: Circuit, signal?: AbortSignal): Promise<
   })
   const body = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(detail(body))
-  return body as SimResult
+  return body as StepsResult
 }
 
 export async function loadPresets(): Promise<Record<string, Circuit>> {

@@ -4,7 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 from qiskit import QuantumCircuit
-from qiskit.quantum_info import Statevector
+import numpy as np
+from qiskit.quantum_info import Statevector, partial_trace
 
 MAX_QUBITS = 5
 
@@ -67,3 +68,41 @@ def simulate(spec: CircuitSpec) -> dict:
         },
         "statevector": [[float(a.real), float(a.imag)] for a in amps],
     }
+
+
+_PAULI = {
+    "x": np.array([[0, 1], [1, 0]], dtype=complex),
+    "y": np.array([[0, -1j], [1j, 0]], dtype=complex),
+    "z": np.array([[1, 0], [0, -1]], dtype=complex),
+}
+
+
+def bloch_vectors(state: Statevector, n: int) -> list[list[float]]:
+    """One (x, y, z) per qubit from its reduced density matrix. Length < 1 means the qubit is entangled with the rest."""
+    out = []
+    for q in range(n):
+        rho = partial_trace(state, [i for i in range(n) if i != q]).data
+        out.append([float(np.real(np.trace(rho @ _PAULI[a]))) for a in ("x", "y", "z")])
+    return out
+
+
+def _snapshot(state: Statevector, n: int, label: str) -> dict:
+    return {
+        "label": label,
+        "probabilities": {_label(i, n): float(abs(a) ** 2) for i, a in enumerate(state.data)},
+        "bloch": bloch_vectors(state, n),
+    }
+
+
+def simulate_steps(spec: CircuitSpec) -> dict:
+    """State after every gate. steps[0] is the initial |0...0> state; steps[i] is after gate i."""
+    n = spec.qubits
+    qc = QuantumCircuit(n)
+    state = Statevector.from_label("0" * n)
+    steps = [_snapshot(state, n, "start")]
+    for g in spec.gates:
+        qc = QuantumCircuit(n)
+        getattr(qc, g.name)(*g.params, *g.targets)
+        state = state.evolve(qc)
+        steps.append(_snapshot(state, n, f"{g.name} q{','.join(map(str, g.targets))}"))
+    return {"qubits": n, "steps": steps}

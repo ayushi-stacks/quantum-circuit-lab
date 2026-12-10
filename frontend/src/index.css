@@ -23,3 +23,9 @@ input[type=number] { width: 5rem; }
 .bar { width: 80%; background: #00cec9; border-radius: 4px 4px 0 0; min-height: 0; }
 .bar-val { font-size: .7rem; color: #9a9ab0; }
 .bar-label { font-size: .75rem; margin-top: .3rem; }
+.steps { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .75rem 0; }
+button:disabled { opacity: .4; cursor: default; }
+.cell.active { outline: 2px solid #f1c40f; }
+.blochs { display: flex; flex-wrap: wrap; gap: 1rem; }
+.bloch { margin: 0; max-width: 190px; font-size: .75rem; color: #b8b8d0; }
+.note { color: #f1c40f; }

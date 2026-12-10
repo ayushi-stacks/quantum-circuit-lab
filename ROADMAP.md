@@ -17,11 +17,11 @@ Each phase ends with something that runs and is tested. Mark a box only when it 
 - [x] Load presets; show validation errors from the API
 - [ ] Deploy on Vercel (needs the backend deployed first)
 
-## Phase 3: Step-through and Bloch sphere
-- [ ] `POST /simulate/steps`: state after every gate
-- [ ] Step controls (back / next / play) in the UI
-- [ ] Bloch sphere for each single qubit using reduced density matrices (note: entangled qubits show a shortened vector, explain this in the UI)
-- [ ] Add Grover (2 qubits) and teleportation presets
+## Phase 3: Step-through and Bloch sphere (done)
+- [x] `POST /simulate/steps`: state after every gate
+- [x] Step controls (back / next / play) in the UI
+- [x] Bloch sphere for each single qubit using reduced density matrices (note: entangled qubits show a shortened vector, explain this in the UI)
+- [x] Add Grover (2 qubits) and teleportation presets
 
 ## Phase 4: Noise, sharing, polish
 - [ ] Add `qiskit-aer`; depolarizing and readout error models with a strength slider

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { loadPresets, simulate, type Circuit, type Gate, type SimResult } from './api'
+import { loadPresets, simulateSteps, type Circuit, type Gate, type StepsResult } from './api'
+import { Bloch } from './Bloch'
 import { Chart } from './Chart'
 import { GATE_DEFS, defOf } from './gates'
 import './index.css'
@@ -11,7 +12,9 @@ export default function App() {
   const [selected, setSelected] = useState('h')
   const [angle, setAngle] = useState(Math.PI / 2)
   const [pending, setPending] = useState<{ col: number; row: number } | null>(null)
-  const [result, setResult] = useState<SimResult | null>(null)
+  const [result, setResult] = useState<StepsResult | null>(null)
+  const [step, setStep] = useState(0)
+  const [playing, setPlaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [presets, setPresets] = useState<Record<string, Circuit>>({})
 
@@ -22,9 +25,11 @@ export default function App() {
   useEffect(() => {
     const ctrl = new AbortController()
     const t = setTimeout(() => {
-      simulate(circuit, ctrl.signal)
+      simulateSteps(circuit, ctrl.signal)
         .then((r) => {
           setResult(r)
+          setStep(r.steps.length - 1)
+          setPlaying(false)
           setError(null)
         })
         .catch((e: Error) => {
@@ -37,7 +42,23 @@ export default function App() {
     }
   }, [circuit])
 
+  useEffect(() => {
+    if (!playing || !result) return
+    const t = setInterval(() => {
+      setStep((i) => {
+        if (i >= result.steps.length - 1) {
+          setPlaying(false)
+          return i
+        }
+        return i + 1
+      })
+    }, 700)
+    return () => clearInterval(t)
+  }, [playing, result])
+
   const def = defOf(selected)
+  const last = result ? result.steps.length - 1 : 0
+  const cur = result?.steps[Math.min(step, last)]
 
   function insert(col: number, gate: Gate) {
     setCircuit((c) => ({ ...c, gates: [...c.gates.slice(0, col), gate, ...c.gates.slice(col)] }))
@@ -115,10 +136,11 @@ export default function App() {
               const g = circuit.gates[col]
               const involved = g?.targets.includes(row)
               const isPending = pending?.col === col && pending.row === row
+              const active = step > 0 && col === step - 1
               return (
                 <div
                   key={col}
-                  className={`cell ${involved ? 'gate' : ''} ${isPending ? 'pending' : ''}`}
+                  className={`cell ${involved ? 'gate' : ''} ${isPending ? 'pending' : ''} ${active ? 'active' : ''}`}
                   onClick={() => (involved ? setCircuit((c) => ({ ...c, gates: c.gates.filter((_, i) => i !== col) })) : clickCell(row, col))}
                   title={involved ? 'click to remove' : 'click to insert'}
                 >
@@ -131,12 +153,25 @@ export default function App() {
       </section>
 
       {error && <p className="error" role="alert">{error}</p>}
-      {result && !error && (
-        <section>
-          <h2>Measurement probabilities</h2>
-          <p className="sub">Labels read q{circuit.qubits - 1} … q0 (Qiskit order).</p>
-          <Chart probabilities={result.probabilities} />
-        </section>
+      {result && cur && !error && (
+        <>
+          <section className="steps">
+            <button onClick={() => { setPlaying(false); setStep(0) }} disabled={step === 0}>⏮</button>
+            <button onClick={() => { setPlaying(false); setStep((i) => Math.max(0, i - 1)) }} disabled={step === 0}>back</button>
+            <button onClick={() => { setPlaying(false); setStep((i) => Math.min(last, i + 1)) }} disabled={step >= last}>next</button>
+            <button onClick={() => { if (step >= last) setStep(0); setPlaying((p) => !p) }} disabled={last === 0}>{playing ? 'pause' : 'play'}</button>
+            <span className="sub">step {Math.min(step, last)} / {last}: after {cur.label}</span>
+          </section>
+          <section>
+            <h2>Measurement probabilities</h2>
+            <p className="sub">Labels read q{circuit.qubits - 1} … q0 (Qiskit order).</p>
+            <Chart probabilities={cur.probabilities} />
+          </section>
+          <section>
+            <h2>Bloch spheres</h2>
+            <div className="blochs">{cur.bloch.map((v, q) => <Bloch key={q} vec={v} label={`q${q}`} />)}</div>
+          </section>
+        </>
       )}
     </main>
   )
