@@ -1,0 +1,29 @@
+export type Gate = { name: string; targets: number[]; params: number[] }
+export type Circuit = { qubits: number; gates: Gate[] }
+export type SimResult = { qubits: number; probabilities: Record<string, number> }
+
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+
+function detail(body: unknown): string {
+  const d = (body as { detail?: unknown })?.detail
+  if (Array.isArray(d)) return d.map((e) => (e as { msg?: string }).msg ?? 'invalid circuit').join('; ')
+  return typeof d === 'string' ? d : 'Request failed'
+}
+
+export async function simulate(circuit: Circuit, signal?: AbortSignal): Promise<SimResult> {
+  const res = await fetch(`${API_URL}/simulate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(circuit),
+    signal,
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(detail(body))
+  return body as SimResult
+}
+
+export async function loadPresets(): Promise<Record<string, Circuit>> {
+  const res = await fetch(`${API_URL}/presets`)
+  if (!res.ok) throw new Error('Could not load presets')
+  return res.json()
+}

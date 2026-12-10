@@ -11,11 +11,11 @@ Each phase ends with something that runs and is tested. Mark a box only when it 
 - [ ] Deploy backend on Render and note the URL in the README
 
 ## Phase 2: Circuit builder UI
-- [ ] Vite + React + TypeScript app in `frontend/`
-- [ ] Gate palette and click-to-place grid for 1-5 qubits
-- [ ] Call `/simulate`, show a probability bar chart
-- [ ] Load presets; show validation errors from the API
-- [ ] Deploy on Vercel
+- [x] Vite + React + TypeScript app in `frontend/`
+- [x] Gate palette and click-to-place grid for 1-5 qubits
+- [x] Call `/simulate`, show a probability bar chart
+- [x] Load presets; show validation errors from the API
+- [ ] Deploy on Vercel (needs the backend deployed first)
 
 ## Phase 3: Step-through and Bloch sphere
 - [ ] `POST /simulate/steps`: state after every gate
