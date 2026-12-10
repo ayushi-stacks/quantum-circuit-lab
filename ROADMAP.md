@@ -1,0 +1,34 @@
+# Roadmap
+
+Each phase ends with something that runs and is tested. Mark a box only when it works.
+
+## Phase 1: Simulation backend (done in scaffold)
+- [x] JSON circuit format (`qubits`, `gates[name, targets, params]`), validated with pydantic, max 5 qubits
+- [x] Gates: h, x, y, z, s, t, rx, ry, rz, cx, cz, swap
+- [x] `POST /simulate` returns probabilities and statevector (ideal, Qiskit `Statevector`)
+- [x] `GET /presets` (bell, ghz), `GET /health`
+- [x] 16 pytest tests, including known answers (Bell 50/50, X flip, H twice = identity)
+- [ ] Deploy backend on Render and note the URL in the README
+
+## Phase 2: Circuit builder UI
+- [ ] Vite + React + TypeScript app in `frontend/`
+- [ ] Gate palette and click-to-place grid for 1-5 qubits
+- [ ] Call `/simulate`, show a probability bar chart
+- [ ] Load presets; show validation errors from the API
+- [ ] Deploy on Vercel
+
+## Phase 3: Step-through and Bloch sphere
+- [ ] `POST /simulate/steps`: state after every gate
+- [ ] Step controls (back / next / play) in the UI
+- [ ] Bloch sphere for each single qubit using reduced density matrices (note: entangled qubits show a shortened vector, explain this in the UI)
+- [ ] Add Grover (2 qubits) and teleportation presets
+
+## Phase 4: Noise, sharing, polish
+- [ ] Add `qiskit-aer`; depolarizing and readout error models with a strength slider
+- [ ] Ideal vs noisy results side by side, with a one-line "why does this differ" explanation
+- [ ] Share a circuit by link (encode the JSON in the URL)
+- [ ] README with screenshots and a demo GIF, plus honest limits
+- [ ] Tests for the noise path (noise 0 equals ideal; noise 1 tends to uniform)
+
+## Out of scope (say so in the README)
+More than 5 qubits, real hardware runs, mid-circuit measurement.
