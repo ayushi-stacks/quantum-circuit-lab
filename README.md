@@ -6,7 +6,9 @@ Build a small quantum circuit in the browser, simulate it, step through it gate 
 
 ![Bell state with noise](docs/bell-noise.png)
 
-Not deployed yet (the backend needs Render and the frontend needs Vercel, see [ROADMAP.md](ROADMAP.md)). Run it locally as below.
+![Demo: stepping through Grover, then raising gate error](docs/demo.gif)
+
+Not deployed yet. Deploy configs are ready (see Deploy below). Run it locally as below.
 
 ## Run
 
@@ -75,4 +77,10 @@ Invalid circuits (bad qubit index, wrong number of targets or parameters, more t
 - No mid-circuit measurement (teleportation uses the deferred-measurement form).
 - Depolarizing and readout noise only; no decoherence over time, crosstalk or gate-dependent error rates.
 - Gate noise only touches qubits that have gates on them; an idle qubit stays in its state.
-- No demo GIF yet.
+
+## Deploy
+
+Not done yet; it needs accounts of the repo owner.
+
+1. Backend on Render: New > Blueprint, pick this repo. `render.yaml` sets root dir `backend`, the install and start commands, and the `/health` check. The free plan sleeps when idle, and installing qiskit-aer makes the first build slow.
+2. Frontend on Vercel: import the repo, set the root directory to `frontend`, and add the environment variable `VITE_API_URL` = the Render URL (no trailing slash). Then put the live URL at the top of this README.

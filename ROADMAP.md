@@ -28,7 +28,7 @@ Each phase ends with something that runs and is tested. Mark a box only when it 
 - [x] Ideal vs noisy results side by side, with a one-line "why does this differ" explanation
 - [x] Share a circuit by link (encode the JSON in the URL)
 - [x] README with screenshots, plus honest limits
-- [ ] Demo GIF
+- [x] Demo GIF
 - [x] Tests for the noise path (noise 0 equals ideal; noise 1 tends to uniform)
 
 ## Out of scope (say so in the README)
