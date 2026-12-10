@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .noise import NoisySpec, simulate_noisy
 from .simulate import MAX_QUBITS, CircuitSpec, simulate, simulate_steps
 
 app = FastAPI(title="Quantum Circuit Lab", version="0.1.0")
@@ -64,3 +65,8 @@ def run(spec: CircuitSpec):
 @app.post("/simulate/steps")
 def run_steps(spec: CircuitSpec):
     return simulate_steps(spec)
+
+
+@app.post("/simulate/noisy")
+def run_noisy(spec: NoisySpec):
+    return simulate_noisy(spec)

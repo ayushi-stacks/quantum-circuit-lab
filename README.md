@@ -1,10 +1,16 @@
 # Quantum Circuit Lab
 
-Build a small quantum circuit, simulate it, and (in later phases) step through it and see what noise does to the result.
+Build a small quantum circuit in the browser, simulate it, step through it gate by gate, watch each qubit on a Bloch sphere, and compare the ideal result with a noisy one.
 
-Status: Phase 1 (simulation backend) is in place. UI, step-through and noise come next, see [ROADMAP.md](ROADMAP.md).
+![Grover search on 2 qubits, stepping through, with ideal vs noisy results](docs/grover-step.png)
 
-## Run the backend
+![Bell state with noise](docs/bell-noise.png)
+
+Not deployed yet (the backend needs Render and the frontend needs Vercel, see [ROADMAP.md](ROADMAP.md)). Run it locally as below.
+
+## Run
+
+Backend:
 
 ```
 cd backend
@@ -14,11 +20,27 @@ uvicorn app.main:app --reload
 pytest -q
 ```
 
-Interactive docs at http://127.0.0.1:8000/docs.
+Frontend (in another terminal):
+
+```
+cd frontend
+npm install
+npm run dev        # expects the API at http://localhost:8000, override with VITE_API_URL
+```
+
+Interactive API docs at http://127.0.0.1:8000/docs.
+
+## What it does
+
+- Circuit builder: pick a gate, click a cell to insert it, click a placed gate to remove it. 1 to 5 qubits.
+- Presets: Bell, GHZ, Grover (2 qubits, marked state `11`), teleportation (deferred-measurement version).
+- Step-through: back, next, play. The probability chart and one Bloch sphere per qubit follow the current step. A Bloch vector shorter than 1 means that qubit is entangled with the rest, so on its own it is a mixed state.
+- Ideal vs noisy: sliders for gate error and readout error, with the total variation distance from the ideal result.
+- Share: the circuit and slider values are encoded in the URL hash, so "copy share link" reproduces the same state. Nothing is stored on a server.
 
 ## API
 
-`POST /simulate`
+All endpoints take the circuit as JSON:
 
 ```json
 {
@@ -30,12 +52,27 @@ Interactive docs at http://127.0.0.1:8000/docs.
 }
 ```
 
-returns the probability of each basis state and the full statevector as `[real, imag]` pairs. Invalid circuits (bad qubit index, wrong number of targets or parameters, more than 5 qubits) return HTTP 422.
+- `POST /simulate`: probabilities and the statevector as `[real, imag]` pairs.
+- `POST /simulate/steps`: a snapshot (probabilities and one Bloch vector per qubit) at the start and after every gate.
+- `POST /simulate/noisy`: add `gate_error` (0 to 1) and `readout_error` (0 to 0.5); returns ideal and noisy probabilities and the total variation distance.
+- `GET /presets`, `GET /health`.
 
-Bit order follows Qiskit: in a label like `01`, the rightmost bit is qubit 0.
+Invalid circuits (bad qubit index, wrong number of targets or parameters, more than 5 qubits, out-of-range noise) return HTTP 422. Bit order follows Qiskit: in a label like `01`, the rightmost bit is qubit 0. Gates: `h x y z s t rx ry rz cx cz swap`; rotation gates take one angle in radians in `params`.
 
-Gates: `h x y z s t rx ry rz cx cz swap`. Rotation gates take one angle in radians in `params`.
+## How the noise model works
+
+- Gate error is a depolarizing channel applied after every gate: with probability equal to the slider value, the qubits that gate touched are replaced by the maximally mixed state. The same value is used for one- and two-qubit gates. This is a simple textbook model, not a model of any real device.
+- Readout error flips each measured bit independently with the slider probability.
+- The noisy result is computed exactly from a density-matrix simulation (Qiskit Aer), not by sampling shots, so it is deterministic and has no sampling noise.
+
+## Tests
+
+37 backend tests, including known answers (Bell 50/50, X flip, Grover finding `11`, teleportation moving the Bloch vector to q2) and the noise path: noise 0 equals ideal, full gate noise gives the uniform distribution, noise grows with strength, readout error 0.5 gives uniform. The frontend has no automated tests; I checked it by driving it in a headless browser.
 
 ## Limits
 
-Ideal simulation only so far, at most 5 qubits, no measurement gates yet.
+- At most 5 qubits, simulated on a classical computer. No real hardware runs.
+- No mid-circuit measurement (teleportation uses the deferred-measurement form).
+- Depolarizing and readout noise only; no decoherence over time, crosstalk or gate-dependent error rates.
+- Gate noise only touches qubits that have gates on them; an idle qubit stays in its state.
+- No demo GIF yet.

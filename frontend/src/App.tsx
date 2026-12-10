@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react'
-import { loadPresets, simulateSteps, type Circuit, type Gate, type StepsResult } from './api'
+import { loadPresets, simulateNoisy, simulateSteps, type Circuit, type Gate, type NoisyResult, type StepsResult } from './api'
+import { decodeShare, encodeShare } from './share'
 import { Bloch } from './Bloch'
 import { Chart } from './Chart'
 import { GATE_DEFS, defOf } from './gates'
 import './index.css'
 
 const EMPTY: Circuit = { qubits: 2, gates: [] }
+const initial = decodeShare(window.location.hash)
 
 export default function App() {
-  const [circuit, setCircuit] = useState<Circuit>(EMPTY)
+  const [circuit, setCircuit] = useState<Circuit>(initial?.circuit ?? EMPTY)
+  const [gateErr, setGateErr] = useState(initial?.gateError ?? 0.05)
+  const [readErr, setReadErr] = useState(initial?.readoutError ?? 0.02)
+  const [noisy, setNoisy] = useState<NoisyResult | null>(null)
+  const [noiseError, setNoiseError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const [selected, setSelected] = useState('h')
   const [angle, setAngle] = useState(Math.PI / 2)
   const [pending, setPending] = useState<{ col: number; row: number } | null>(null)
@@ -41,6 +48,28 @@ export default function App() {
       ctrl.abort()
     }
   }, [circuit])
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => {
+      simulateNoisy(circuit, gateErr, readErr, ctrl.signal)
+        .then((r) => {
+          setNoisy(r)
+          setNoiseError(null)
+        })
+        .catch((e: Error) => {
+          if (e.name !== 'AbortError') setNoiseError(e.message === 'Failed to fetch' ? 'Cannot reach the simulator API.' : e.message)
+        })
+    }, 250)
+    return () => {
+      clearTimeout(t)
+      ctrl.abort()
+    }
+  }, [circuit, gateErr, readErr])
+
+  useEffect(() => {
+    window.history.replaceState(null, '', `#c=${encodeShare({ circuit, gateError: gateErr, readoutError: readErr })}`)
+  }, [circuit, gateErr, readErr])
 
   useEffect(() => {
     if (!playing || !result) return
@@ -122,6 +151,7 @@ export default function App() {
           </select>
         </label>
         <button onClick={() => { setCircuit({ ...circuit, gates: [] }); setPending(null) }}>clear</button>
+        <button onClick={() => navigator.clipboard.writeText(window.location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}>{copied ? 'link copied' : 'copy share link'}</button>
       </section>
 
       {def.arity === 2 && (
@@ -156,7 +186,7 @@ export default function App() {
       {result && cur && !error && (
         <>
           <section className="steps">
-            <button onClick={() => { setPlaying(false); setStep(0) }} disabled={step === 0}>⏮</button>
+            <button onClick={() => { setPlaying(false); setStep(0) }} disabled={step === 0}>start</button>
             <button onClick={() => { setPlaying(false); setStep((i) => Math.max(0, i - 1)) }} disabled={step === 0}>back</button>
             <button onClick={() => { setPlaying(false); setStep((i) => Math.min(last, i + 1)) }} disabled={step >= last}>next</button>
             <button onClick={() => { if (step >= last) setStep(0); setPlaying((p) => !p) }} disabled={last === 0}>{playing ? 'pause' : 'play'}</button>
@@ -166,6 +196,29 @@ export default function App() {
             <h2>Measurement probabilities</h2>
             <p className="sub">Labels read q{circuit.qubits - 1} … q0 (Qiskit order).</p>
             <Chart probabilities={cur.probabilities} />
+          </section>
+          <section>
+            <h2>Ideal vs noisy</h2>
+            <div className="sliders">
+              <label>gate error {(gateErr * 100).toFixed(1)}%
+                <input type="range" min={0} max={1} step={0.005} value={gateErr} onChange={(e) => setGateErr(Number(e.target.value))} />
+              </label>
+              <label>readout error {(readErr * 100).toFixed(1)}%
+                <input type="range" min={0} max={0.5} step={0.005} value={readErr} onChange={(e) => setReadErr(Number(e.target.value))} />
+              </label>
+            </div>
+            {noiseError && <p className="error" role="alert">{noiseError}</p>}
+            {noisy && !noiseError && (
+              <>
+                <p className="sub">
+                  Distance from ideal (total variation): <strong>{noisy.tvd.toFixed(3)}</strong>. Gate error means each gate replaces the qubits it touches with random noise with that probability, so peaks shrink and empty bars fill in; readout error then flips each measured bit with the second probability. Final state only.
+                </p>
+                <div className="pair">
+                  <div><h3>Ideal</h3><Chart probabilities={noisy.ideal} /></div>
+                  <div><h3>Noisy</h3><Chart probabilities={noisy.noisy} color="#e17055" /></div>
+                </div>
+              </>
+            )}
           </section>
           <section>
             <h2>Bloch spheres</h2>

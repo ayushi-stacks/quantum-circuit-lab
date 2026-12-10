@@ -28,3 +28,17 @@ export async function loadPresets(): Promise<Record<string, Circuit>> {
   if (!res.ok) throw new Error('Could not load presets')
   return res.json()
 }
+
+export type NoisyResult = { qubits: number; ideal: Record<string, number>; noisy: Record<string, number>; tvd: number }
+
+export async function simulateNoisy(circuit: Circuit, gateError: number, readoutError: number, signal?: AbortSignal): Promise<NoisyResult> {
+  const res = await fetch(`${API_URL}/simulate/noisy`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...circuit, gate_error: gateError, readout_error: readoutError }),
+    signal,
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(detail(body))
+  return body as NoisyResult
+}
