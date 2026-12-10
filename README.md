@@ -8,7 +8,7 @@ Build a small quantum circuit in the browser, simulate it, step through it gate 
 
 ![Demo: stepping through Grover, then raising gate error](docs/demo.gif)
 
-Not deployed yet. Deploy configs are ready (see Deploy below). Run it locally as below.
+Live: https://quantum-circuit-lab-ayushi.vercel.app (backend on Render's free plan, so the first load after idle can take up to a minute). Or run it locally as below.
 
 ## Run
 
@@ -80,7 +80,7 @@ Invalid circuits (bad qubit index, wrong number of targets or parameters, more t
 
 ## Deploy
 
-Not done yet; it needs accounts of the repo owner.
+Deployed this way:
 
 1. Backend on Render: New > Blueprint, pick this repo. `render.yaml` sets root dir `backend`, the install and start commands, and the `/health` check. The free plan sleeps when idle, and installing qiskit-aer makes the first build slow.
 2. Frontend on Vercel: import the repo, set the root directory to `frontend`, and add the environment variable `VITE_API_URL` = the Render URL (no trailing slash). Then put the live URL at the top of this README.

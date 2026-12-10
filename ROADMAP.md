@@ -8,14 +8,14 @@ Each phase ends with something that runs and is tested. Mark a box only when it 
 - [x] `POST /simulate` returns probabilities and statevector (ideal, Qiskit `Statevector`)
 - [x] `GET /presets` (bell, ghz), `GET /health`
 - [x] 16 pytest tests, including known answers (Bell 50/50, X flip, H twice = identity)
-- [ ] Deploy backend on Render and note the URL in the README
+- [x] Deploy backend on Render and note the URL in the README
 
 ## Phase 2: Circuit builder UI
 - [x] Vite + React + TypeScript app in `frontend/`
 - [x] Gate palette and click-to-place grid for 1-5 qubits
 - [x] Call `/simulate`, show a probability bar chart
 - [x] Load presets; show validation errors from the API
-- [ ] Deploy on Vercel (needs the backend deployed first)
+- [x] Deploy on Vercel
 
 ## Phase 3: Step-through and Bloch sphere (done)
 - [x] `POST /simulate/steps`: state after every gate
